@@ -1,4 +1,4 @@
-// 20261124-1717
+// 202611238-2035
 debugger;
 
 const WebSocket = require('ws');
@@ -232,6 +232,8 @@ function processIncommingMsg(messageEvent) {
 const wss = new WebSocket.Server({ port: 8123 });
 logmsg('Local WebSocket proxy listening on ws://localhost:8123');
 
+const targetId = '507252333DA6FD861019D5C716D36961';
+
 wss.on('connection', (ws) => {
     logmsg('Local client connected');
 
@@ -246,12 +248,13 @@ wss.on('connection', (ws) => {
             let payload = {
                 "builtincmd":"ProcessCDPBridge",
                 "source":"nodecdpproxy.js",
-                "destination":"pscdp.relay.bridge.ps1",
+                "destination":"pscdp.relay.ps1",
                 "ts":getTimestamp(),
                 "cmdid":generateRandCode(),
                 "resultid":null,
                 "isbase64":true,
-                "payload":base64str
+                "payload":base64str,
+                "targetId": targetId
             };
 
             const result = await pubnub.publish({

@@ -8,6 +8,7 @@
     devtools://devtools/bundled/devtools_app.html?ws=localhost:8123/devtools/browser/36a42bbf-cb3d-492b-873a-91e69ea4306b
 
     devtools://devtools/bundled/devtools_app.html?ws=127.0.0.1:8123/devtools/browser/f248832e-8760-48ff-b59d-65ff72526678
+    devtools://devtools/bundled/devtools_app.html?ws=127.0.0.1:8123/devtools/page/507252333DA6FD861019D5C716D36961
 
     Write-Host (( iwr -Uri http://localhost:9223/json/version -UseBasicParsing ).Content | ConvertFrom-Json).webSocketDebuggerUrl
 

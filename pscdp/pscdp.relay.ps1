@@ -1136,7 +1136,7 @@ function Process-CDP {
 }
 
 function Process-CDPBridge {
-    param([hashtable]$cmd)
+    param([hashtable]$cmd, [PSCDP]$cdpbridge)
 
     $isbase64 = $cmd['isbase64']
     $payload = $cmd['payload']
@@ -1151,21 +1151,11 @@ function Process-CDPBridge {
 
     $targetId = $cmd['targetId']
 
-    $cdpobj = $script:wslist.Item($targetId)
-
-    $cdpobj.AddCmd($payload) # anchor
+    $cdpbridge.AddCmd($payload)
 }
 
-function Send-Result {
-    param([hashtable]$result, [hashtable]$resultout)
-
-    $json = $result | ConvertTo-Json -Depth 10
-    $tbytes = [System.Text.Encoding]::UTF8.GetBytes($json)
-    $jsonb = [System.Convert]::ToBase64String($tbytes)
-
-    if ( [string]::IsNullOrEmpty($jsonb) ) {
-        throw [PSCDPException]::new('not able to generate result image')
-    }
+function Send-ResultStr {
+    param([string]$jsonb, [hashtable]$resultout)
 
     $chunkSize = 4096 # max pubnub allows is 32 KiB
 
@@ -1182,10 +1172,37 @@ function Send-Result {
     $messages | ForEach-Object {
         $script:pb.SendMessage($_)
     }
+
+}
+
+function Send-Result {
+    param([object]$result, [hashtable]$resultout)
+
+    $json = $result | ConvertTo-Json -Depth 10
+    $tbytes = [System.Text.Encoding]::UTF8.GetBytes($json)
+    $jsonb = [System.Convert]::ToBase64String($tbytes)
+
+    if ( [string]::IsNullOrEmpty($jsonb) ) {
+        throw [PSCDPException]::new('not able to generate result image')
+    }
+
+    Send-ResultStr $jsonb $resultout
 }
 
 function Process-BuiltInCommand {
     param([hashtable]$cmd, [PSCDP]$cdpobj)
+
+    # shortcut for cdp bridge messages
+    if ( $cmd.builtincmd -eq "ProcessCDPBridge" ) {
+        $targetId = $cmd['targetId']
+        $cdpbridge = $script:wslist.Item($targetId)
+        
+        if ( $null -ne $cdpbridge ) {
+            Process-CDPBridge $cmd $cdpbridge
+        }
+        
+        return
+    }
 
     $script:clientws = $cdpobj # TODO get rid of $script:clientws just use cdpobj
 
@@ -1206,8 +1223,31 @@ function Process-BuiltInCommand {
         $result = Process-CDP($cmd)
         $result
 
-    } elseif ( $cmd.builtincmd -eq "ProcessCDPBridge" ) {
-        
+    } elseif ( $cmd.builtincmd -eq "ConnectPageSocket" ) {
+        $targetId = $cmd['targetId']
+
+        if ( [string]::IsNullOrWhiteSpace($targetId) ) {
+            return # TODO return response indicating error
+        } else {
+
+            $newws = [PSCDP]::new($script:chrome_debugport, $targetId, $targetId)
+            try {
+                $newws.ConnectCdpBridge()
+            } catch {
+                Log-Msg $_ # TODO return error response
+            }
+
+            if ( $newws.IsSocketHealthy() ) {
+                $script:wslist.Add($targetId, $newws)
+            }
+        }
+
+        return
+
+    } elseif ( $cmd.builtincmd -eq "GetPageSockets" ) {
+
+        # TODO iterate across list and generate array of hashtable with targetinfo
+        # $script:wslist
 
     } elseif ( $cmd.builtincmd -eq "ExecCDPCommand" ) {
         $result = Exec-CDP($cmd)
@@ -1444,7 +1484,7 @@ function Publish-PBMessage {
         cmdid=$null
     }
 
-    Send-Result $base64String $pbmsg
+    Send-ResultStr $base64String $pbmsg
 }
 
 class PSCDPException : System.Exception {
@@ -1498,6 +1538,9 @@ class PSCDP {
     $totalbytecount = 0
     $result = $null
 
+    [int32]$bridgecmdscount = 0
+    [int32]$bridgemsgcount = 0
+
     [bool] IsSocketHealthy() {
         if ( ( ! $null -eq $this.webSocket ) -and ( $this.webSocket.State -eq [System.Net.WebSockets.WebSocketState]::Open ) ) {
             return $true
@@ -1529,8 +1572,14 @@ class PSCDP {
         $this.debugport = $debugport
     }
 
-    PSCDP($debugport, $wsname) {
+    PSCDP([int32]$debugport, [string]$wsname) {
         $this.debugport = $debugport
+        $this.wsname = $wsname
+    }
+
+    PSCDP([int32]$debugport, [string]$targetId, [string]$wsname) {
+        $this.bridgeTargetID = $targetId
+        $this.isbridge = $true
         $this.wsname = $wsname
     }
 
@@ -1584,9 +1633,13 @@ class PSCDP {
             return $this.wsUri
         }
 
-        $resp = Invoke-WebRequest -Uri "http://localhost:$($this.debugport)/json/version" -UseBasicParsing
-        $target = $resp | ConvertFrom-Json
-        $twsUri = ( $target ).webSocketDebuggerUrl
+        if ( $this.isbridge ) {
+            $twsUri = "ws://localhost:$($this.debugport)/devtools/page/$($this.bridgeTargetID)"
+        } else {
+            $resp = Invoke-WebRequest -Uri "http://localhost:$($this.debugport)/json/version" -UseBasicParsing
+            $target = $resp | ConvertFrom-Json
+            $twsUri = ( $target ).webSocketDebuggerUrl
+        }
 
         if ( [string]::IsNullOrEmpty($twsUri) ) {
             throw "wsuri is null"
@@ -1632,7 +1685,7 @@ class PSCDP {
         $resp = (Invoke-WebRequest -Uri "http://localhost:$($this.debugport)/json/close/$($target.targetId)" -UseBasicParsing).Content
     }
 
-    [PSCDPTarget] CreateTab($url) {
+    [PSCDPTarget] CrekateTab($url) {
         $obj = $null
         $resp = (Invoke-WebRequest -Uri "http://localhost:$($this.debugport)/json/new?$url" -UseBasicParsing).Content
 
@@ -1647,7 +1700,65 @@ class PSCDP {
         return $obj
     } 
 
+    [void] ConnectCdpBridge() {
+
+        if ( ! $this.isbridge ) {
+            throw [PSCDPException]::new('must be in bridge mode')
+        }
+
+        $this.wsUri = $this.GetWSUrI()        
+        # $this.wsUri = "ws://localhost:$($this.debugport)/devtools/page/$($this.bridgeTargetID)"
+
+        if ( $null -eq $this.websocket ) {
+            Log-Msg "connecting to cdp on [$($this.wsUri)]"
+        } else {
+            Log-Msg "reconnecting to cdp on [$($this.wsUri)]"
+        }
+
+        $this.websocket = New-Object System.Net.WebSockets.ClientWebSocket
+
+        $connectTask = $this.websocket.ConnectAsync($this.wsUri, [System.Threading.CancellationToken]::None)
+
+        if ( $null -eq $this.websocket ) {
+            throw "could not connect websocket"
+        }
+
+        $connectTask.Wait()
+        
+        Log-Msg "Connected! Current WebSocketState: $($this.websocket.State)" -ForegroundColor Green
+
+        $params = @{
+            autoAttach = $true
+            waitForDebuggerOnStart = $false
+            flatten = $true
+            filter= @(
+                @{
+                    type="page"
+                    exclude=$false
+                }
+            )
+        }
+
+        
+        $this.AddCmd( @{ id=([int32]::MaxValue-3); method="Target.setAutoAttach"; params=$params } ) 
+    
+        $this.AddCmd( @{ id=([int32]::MaxValue-2); method="Target.setDiscoverTargets"; params=@{ discover=$true} } ) 
+
+        $this.AddCmd( 
+            @{ 
+                id=([int32]::MaxValue-1);
+                method="Target.getTargets"; 
+                params=@{ filter=@( @{ type="page"; exclude=$false } ) }
+                # callback=$script:getTargets_callback
+            }
+        )
+    }
+
     [void] ConnectCdp() {
+        if ( $this.isbridge ) {
+            throw [PSCDPException]::new('cannot connect while in bridge mode')
+        }
+
         Log-Msg "[$($this.wsname)] attempting new CDP connection at $($this.debugport)"
 
         $ttargets = $this.GetTargets()        
@@ -1771,6 +1882,8 @@ class PSCDP {
         } else {
             throw [PSCDPCommandException]::new('fatal error -- task is null')
         }
+
+        $this.bridgecmdscount++
     }
 
     [void] InitReceive() {
@@ -1857,7 +1970,9 @@ class PSCDP {
         
         $msght = Transform-PSCustomObject $msg
 
-        Publish-PBMessage $msght    
+        Publish-PBMessage $msght
+
+        $this.bridgemsgcount++
     }
 
     [void] ProcessMessage([PSCustomObject]$msg) {
@@ -2070,6 +2185,10 @@ class PSCDP {
     }
 
     [void] NextBridgeCmd() {
+        if ( ! $this.isbridge ) {
+            throw [PSCDPException]::new("must be in bridge mode to use this method")
+        }
+
         if ( $this.sendQueueBridge.Count -le 0 ) {
             return
         }
@@ -2077,10 +2196,14 @@ class PSCDP {
         $cmd = $this.sendQueueBridge[0]
         $this.sendQueueBridge.RemoveAt(0)
 
-        $this.SendBridgeCdpCommand($cmd)
+        $this.SendCdpBridgeCommand($cmd)
     }
 
     [void] NextCmd() {
+
+        if ( $this.isbridge ) {
+            throw [PSCDPException]::new("cannot call method while in bridge mode")
+        }
 
         if ( $null -eq $this.sendQueue ) {
             $this.sendQueue = [System.Collections.Generic.List[PSCDPCommand]]::new()
@@ -2137,6 +2260,10 @@ class PSCDP {
     }
 
     [PSCDPCommand] AddQueue([hashtable]$msg) {
+        if ( $this.isbridge ) {
+            throw [PSCDPException]::new('cannot execute while operating in bridge mode')
+        }
+
         $cmd = [PSCDPCommand]::Create($msg)
         $this.sendQueue.Add($cmd)
 
@@ -2173,7 +2300,21 @@ class PSCDP {
         $this.AddQueue( $msg )
     }
 
+    [void] LogBridgeState() {
+        $msgstrs = @()
+        $msgstrs += "[$($this.wsname)]"
+        $msgstrs += "[sendQueue: $($this.sendQueue.Count)] [msgs out: $($this.bridgemsgcount)] [msgs in: $($this.bridgecmdscount)]"
+
+        $msgstr = $msgstrs -join " "
+        Log-Msg $msgstr
+    }
+
     [void] LogState() {
+
+        if ( $this.isbridge ) {
+            $this.LogBridgeState()
+            return
+        }
 
         $msgstrs = @()
         $msgstrs += "[$($this.wsname)]"
@@ -2186,49 +2327,60 @@ class PSCDP {
         Log-Msg $msgstr
     }
 
+    [void] Iterate() {
+        $this.LogState()
+
+        $this.InitReceive()
+        $this.ReadMessage()
+        $this.EndMessage()
+
+        if ( ! $this.isbridge ) {
+            $this.ExecCallbacks()
+        }
+
+        if ( $this.isbridge ) {
+            $this.NextBridgeCmd()    
+        } else {
+            $this.NextCmd()
+        }
+    }
+
     static [void] Iterate([hashtable]$tcdpobj) {
         $cdpobj = $tcdpobj['cdpobj']
         $delay = $tcdpobj['delay']
 
         $check = $cdpobj.GetSystemHealth()
 
-        if ( ! $check['issystemok'] ) {
-            
-            if ( $delay -eq -1 ) {
-                $checkstr = ($check.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join '|'
-                Log-Msg "$($cdpobj.wsname) system not ok"
-                Log-Msg $checkstr
-
-                $delay = 5
-            } elseif ( $delay -gt 0 ) {
-                Log-Msg "$($cdpobj.wsname) -- $delay remaining"
-
-                $delay -= 1
-            } 
-
-            $tcdpobj['delay'] = $delay
-
-            if ( $delay -gt 0 ) {
-                return
-            } else {
-                $tcdpobj['delay'] = -1
-            }
-
-            Log-Msg "$($cdpobj.wsname) -- connecting"
-
-            $cdpobj = [PSCDP]::new($cdpobj.debugport, $cdpobj.wsname)
-            $tcdpobj['cdpobj'] = $cdpobj
-            $cdpobj.ConnectCdp()
-        } else {
-            $cdpobj.LogState()
-
-            $cdpobj.InitReceive()
-            $cdpobj.ReadMessage()
-            $cdpobj.EndMessage()
-
-            $cdpobj.ExecCallbacks()
-            $cdpobj.NextCmd()
+        if ( $check['issystemok'] ) {
+            $cdpobj.Iterate()
+            return
         }
+            
+        if ( $delay -eq -1 ) {
+            $checkstr = ($check.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join '|'
+            Log-Msg "$($cdpobj.wsname) system not ok"
+            Log-Msg $checkstr
+
+            $delay = 5
+        } elseif ( $delay -gt 0 ) {
+            Log-Msg "$($cdpobj.wsname) -- $delay remaining"
+
+            $delay -= 1
+        } 
+
+        $tcdpobj['delay'] = $delay
+
+        if ( $delay -gt 0 ) {
+            return
+        } else {
+            $tcdpobj['delay'] = -1
+        }
+
+        Log-Msg "$($cdpobj.wsname) -- connecting"
+
+        $cdpobj = [PSCDP]::new($cdpobj.debugport, $cdpobj.wsname)
+        $tcdpobj['cdpobj'] = $cdpobj
+        $cdpobj.ConnectCdp()
     }
 
 }
@@ -2396,7 +2548,7 @@ class PubNub {
         
         foreach ($msg in $response.m) {
             $pbmsg = $msg.d | ConvertTo-Json -Compress
-            Log-Msg "New Message Received: $($pbmsg | ConvertTo-Json -Compress)"
+            # Log-Msg "New Message Received: $($pbmsg | ConvertTo-Json -Compress)"
             $pbmsg = Transform-PSCustomObject($msg.d)
 
             if ( $pbmsg['destination'] -eq "BROADCAST" ) {
@@ -2543,6 +2695,19 @@ while ( $true ) {
         # TODO log report exceptions
     }
 
+    foreach ( $kvp in $script:wslist.GetEnumerator()) {
+        try {
+            $cdpobj = $kvp.Value
+            
+            if ( $null -ne $cdpobj ) {
+                $cdpobj.Iterate()
+            }
+        } catch {
+            Log-Msg $_
+            # TODO create new obj and reset $script:wslist[$kvp.Key] = [PSCDP]::
+        }
+    }
+        
     Start-Sleep -Milliseconds $d
     
     if ( $i -ge $n ) {

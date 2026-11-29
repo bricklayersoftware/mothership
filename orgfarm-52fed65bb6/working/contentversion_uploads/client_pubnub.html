@@ -1,4 +1,6 @@
-<!-- 20261108-1541 -->
+<!-- 20261128-1122 -->
+
+<!-- npx http-server -o -c-1 -->
 
 <!-- https://onecompiler.com/html/3y5x8jr6s -->
 
@@ -6,6 +8,7 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <title>PubNub Local File Example</title>
@@ -21,44 +24,43 @@
             width: 100%;
             max-width: 400px;
             height: 100px;
-            
+
             /* Applies the monospace font styling */
             font-family: 'Courier New', Courier, monospace;
             font-size: 16px;
-            
+
             /* Ensures the box is resizable both horizontally and vertically */
-            resize: both; 
+            resize: both;
             overflow: auto;
-            
+
             /* Optional styling for a cleaner look */
             padding: 12px;
             border: 2px solid #ccc;
             border-radius: 4px;
-            box-sizing: border-box; 
+            box-sizing: border-box;
         }
 
         .code-input {
             /* Enforce monospace font */
             font-family: 'Courier New', Courier, monospace;
-            
-            resize: both; 
-            
+
+            resize: both;
+
             width: 400px;
             height: 100px;
             min-width: 50px;
             min-height: 10px;
-          }
-          
-          .collapsed {
-            display: none;
-          }
+        }
 
+        .collapsed {
+            display: none;
+        }
     </style>
 
     <script src="https://cdn.pubnub.com/sdk/javascript/pubnub.12.0.3.min.js"></script>
 
     <script>
-        if ( ! Object.hasOwn ) {
+        if (!Object.hasOwn) {
             Object.hasOwn = (obj, prop) => Object.prototype.hasOwnProperty.call(obj, prop);
         }
 
@@ -78,6 +80,7 @@
     </script>
 
 </head>
+
 <body>
     <h1>PubNub Message Publisher</h1>
 
@@ -112,7 +115,7 @@
         </tr>
     </table>
 
-    <br/>
+    <br />
 
     <table>
         <tr>
@@ -135,94 +138,117 @@
         </tr>
     </table>
 
-    <br/>
+    <br />
 
     <!-- issue built-in commands -->
     <table>
-        <tr>
-            <td colspan="2">
-                <label for="builtinCommands">Built-In Commands:</label>
-                <select id="builtinCommands">
-                    <option value="SendTestMessage">SendTestMessage</option>
-                    <option value="GetScreenCapture">GetScreenCapture</option>
-                    <option value="GetKeyboardLog">GetKeyboardLog</option>
-                    <option value="GetSystemOverview">GetSystemOverview</option>
-                </select>
-            </td>
-        </tr>
-        <tr>
-            <td>
-                <button onclick="execBuiltInCmd(document.getElementById('builtinCommands').value)">Issue Command</button>
-            </td>
-            <td>
-            </td>
-        </tr>
+        <thead>
+            <tr>
+                <th colspan="2" style="text-align: left;">
+                    <b>Non-Target Commands</b>
+                </th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td colspan="2">
+                    <label for="builtinCommands">Built-In Commands:</label>
+                    <select id="builtinCommands">
+                        <option value="SendTestMessage">SendTestMessage</option>
+                        <option value="GetScreenCapture">GetScreenCapture</option>
+                        <option value="GetKeyboardLog">GetKeyboardLog</option>
+                        <option value="GetSystemOverview">GetSystemOverview</option>
+                    </select>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <button onclick="execBuiltInCmd(document.getElementById('builtinCommands').value)">Issue
+                        Command
+                    </button>
+                </td>
+                <td>
+                </td>
+            </tr>
+        </tbody>
     </table>
-        
+
+    <br />
+    <br />
 
     <!-- issue CDP commands to target  -->
     <table>
-        <tr>
-            <td>Targets:</td>
-            <td>
-                <select id="targetIdList" onchange="jsui.handleTargetIdChange(this);">
-                </select>                  
-            </td>
-        </tr>
-        <tr>
-            <td>
-                Target ID:
-            </td>
-            <td>
-                <input type="hidden" id="targetId" value="">
-                <input type="text" id="targetIdText" onchange="jsui.handleTargetIdChange(this);">
-            </td>
-        </tr>
-        <tr>
-            <td>Session ID:</td>
-            <td id="targetSessionId">
-            </td>
-        </tr>
-        <tr>
-            <td>Title:</td>
-            <td id="targetTitle">
-            </td>
-        </tr>
-        <tr>
-            <td>URL:</td>
-            <td id="targetURL">
-            </td>
-        </tr>
-        <tr>
-            <td>devtoolsFrontendUrl:</td>
-            <td id="targetDebugURL">
-            </td>
-        </tr>
-        <tr>
-            <td>
-                Command:
-            </td>
-            <td>
-                <select id="cmdname" name="cmdname">
-                    <option value="ExecEvaluate">ExecEvaluate</option>                        
-                    <option value="GetTargetText">GetTargetText</option>
-                    <option value="GetTargetHTML">GetTargetHTML</option>
-                    <option value="GetTargetScreenCapture">GetTargetScreenCapture</option>
-                    <option value="LoadQueue">LoadQueue</option>
-                    <option value="RefreshDOM">RefreshDOM</option>
-                </select>
-            </td>
-        </tr>
-        <tr>
-            <td colspan="2">
-                <textarea id="evaluateCmd" class="code-input" placeholder="Type your code here..."></textarea>
-            </td>
-        </tr>
+        <thead>
+            <th colspan="2" style="text-align: left;">
+                <b>Target Commands</b>
+            </th>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Targets:</td>
+                <td>
+                    <select id="targetIdList" onchange="jsui.handleTargetIdChange(this);">
+                    </select>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    Target ID:
+                </td>
+                <td>
+                    <input type="hidden" id="targetId" value="">
+                    <input type="text" id="targetIdText" onchange="jsui.handleTargetIdChange(this);">
+                </td>
+            </tr>
+            <tr>
+                <td>Session ID:</td>
+                <td id="targetSessionId">
+                </td>
+            </tr>
+            <tr>
+                <td>Title:</td>
+                <td id="targetTitle">
+                </td>
+            </tr>
+            <tr>
+                <td>URL:</td>
+                <td id="targetURL">
+                </td>
+            </tr>
+            <tr>
+                <td>devtoolsFrontendUrl:</td>
+                <td id="targetDebugURL">
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    Command:
+                </td>
+                <td>
+                    <select id="cmdname" name="cmdname">
+                        <option value="ConnectPageSocket">ConnectPageSocket</option>
+                        <option value="GetPageSockets">GetPageSockets</option>
+                        <option value="ExecEvaluate">ExecEvaluate</option>
+                        <option value="GetTargetText">GetTargetText</option>
+                        <option value="GetTargetHTML">GetTargetHTML</option>
+                        <option value="GetTargetScreenCapture">GetTargetScreenCapture</option>
+                        <option value="LoadQueue">LoadQueue</option>
+                        <option value="RefreshDOM">RefreshDOM</option>
+                    </select>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2">
+                    <textarea id="evaluateCmd" class="code-input" placeholder="Type your code here..."></textarea>
+                </td>
+            </tr>
+        </tbody>
     </table>
-    
+
     <table>
         <tr>
-            <td style="text-align: right;"><input type="button" value="Execute" onclick="executeTargetCmd(document.getElementById('cmdname').value);"></td>
+            <td style="text-align: right;"><input type="button" value="Execute"
+                    onclick="executeTargetCmd(document.getElementById('cmdname').value);"></td>
             <td><input type="button" value="Clear" onclick="document.getElementById('evaluateCmd').value='';"></td>
             <td>
                 <input type="button" value="GetBoundingRect" onclick="insertJSCode('GetBoundingRect');">
@@ -231,43 +257,66 @@
     </table>
 
 
-    <br/>
+    <br />
 
     <!-- screen capture -->
     <div id="screen_capture">
 
     </div>
 
-    <br/>
+    <br />
 
     <!-- Built-In Commands -->
     <table border="1">
         <tr>
             <th>Built-In Commands (
-            <a href="javascript:void(0);" onclick="jsui.collapseTable('builtincmdsList');">Collapse</a> |
-            <a href="javascript:void(0);" onclick="jsui.expandTable('builtincmdsList');">Expand</a> |
-            <a href="javascript:void(0);" onclick="jsui.clearTable('builtincmdsList');">Clear</a> |
-            <a href="javascript:void(0);" onclick="window.builtincmds=[]; jsui.refreshTable('builtincmdsList', window.builtincmds);">Erase</a> |
-            <a href="javascript:void(0);" onclick="jsui.refreshTable('builtincmdsList', window.builtincmds);">Retrieve</a> )
-        </th>
+                <a href="javascript:void(0);" onclick="jsui.collapseTable('builtincmdsList');">Collapse</a> |
+                <a href="javascript:void(0);" onclick="jsui.expandTable('builtincmdsList');">Expand</a> |
+                <a href="javascript:void(0);" onclick="jsui.clearTable('builtincmdsList');">Clear</a> |
+                <a href="javascript:void(0);"
+                    onclick="jsui.refreshTable('builtincmdsList', window.builtincmds);">Retrieve</a> )
+            </th>
         </tr>
     </table>
 
     <table id="builtincmdsList" border="1">
     </table>
 
-    <br/>
-    <br/>
+    <br />
+    <br />
+
+    <!-- CDP bridge connections -->
+    <table border="1">
+        <thead>
+            <tr>
+                <th>CDP Bridge Connections (
+                    <a href="javascript:void(0);" onclick="jsui.collapseTable('bridgeList');">Collapse</a> |
+                    <a href="javascript:void(0);" onclick="jsui.expandTable('bridgeList');">Expand</a> |
+                    <a href="javascript:void(0);"
+                        onclick="document.getElementById('bridgeList').replaceChildren();">Clear</a>
+                    |
+                    <a href="javascript:void(0);" onclick="resetTable('bridgeList');">Reset</a> |
+                    <a href="javascript:void(0);" onclick="execBuiltInCmd('GetPageSockets');">Retrieve</a> )
+                </th>
+            </tr>
+        </thead>
+    </table>
+    <table id="bridgeList">
+    </table>
+
+    <br />
+    <br />
 
     <!-- DOM explorer -->
     <table border="1">
         <tr>
             <th>DOM (
-            <a href="javascript:void(0);" onclick="jsui.collapseTable('domList');">Collapse</a> |                
-            <a href="javascript:void(0);" onclick="jsui.expandTable('domList');">Expand</a> |
-            <a href="javascript:void(0);" onclick="document.getElementById('domList').replaceChildren();">Clear</a> |
-            <a href="javascript:void(0);" onclick="resetTable('targetsList');">Reset</a> |
-            <a href="javascript:void(0);" onclick="executeTargetCmd('RefreshDOM');">Retrieve</a> )
+                <a href="javascript:void(0);" onclick="jsui.collapseTable('domList');">Collapse</a> |
+                <a href="javascript:void(0);" onclick="jsui.expandTable('domList');">Expand</a> |
+                <a href="javascript:void(0);" onclick="document.getElementById('domList').replaceChildren();">Clear</a>
+                |
+                <a href="javascript:void(0);" onclick="resetTable('targetsList');">Reset</a> |
+                <a href="javascript:void(0);" onclick="executeTargetCmd('RefreshDOM');">Retrieve</a> )
             </th>
         </tr>
         <tr>
@@ -277,7 +326,8 @@
         </tr>
         <tr>
             <td>
-                <input type="text" id="domTargetIdText" name="targetIdText" onchange="jsui.handleDOMTargetIdChange(this);"></select>
+                <input type="text" id="domTargetIdText" name="targetIdText"
+                    onchange="jsui.handleDOMTargetIdChange(this);"></select>
                 <input type="hidden" id="domTargetId" value="">
             </td>
         </tr>
@@ -287,75 +337,77 @@
         &nbsp;<!-- dom list json tree container -->
     </div>
 
-    <br/>
-    <br/>
-    
+    <br />
+    <br />
+
     <!-- targets -->
 
     <table border="1">
         <tr>
             <th>Targets (
-            <a href="javascript:void(0);" onclick="jsui.collapseTable('targetsList');">Collapse</a> |
-            <a href="javascript:void(0);" onclick="jsui.expandTable('targetsList');">Expand</a> |
-            <a href="javascript:void(0);" onclick="jsui.clearTable('targetsList');">Clear</a> |
-            <a href="javascript:void(0);" onclick="resetTable('targetsList');">Reset</a> |
-            <a href="javascript:void(0);" onclick="execBuiltInCmd('GetTargets');">Get Targets</a> |
-            <a href="javascript:void(0);" onclick="execBuiltInCmd('RefreshTargets');">Refresh Targets</a>
-            )</th>
+                <a href="javascript:void(0);" onclick="jsui.collapseTable('targetsList');">Collapse</a> |
+                <a href="javascript:void(0);" onclick="jsui.expandTable('targetsList');">Expand</a> |
+                <a href="javascript:void(0);" onclick="jsui.clearTable('targetsList');">Clear</a> |
+                <a href="javascript:void(0);" onclick="resetTable('targetsList');">Reset</a> |
+                <a href="javascript:void(0);" onclick="execBuiltInCmd('GetTargets');">Retrieve</a> |
+                <a href="javascript:void(0);" onclick="execBuiltInCmd('RefreshTargets');">Refresh</a>
+                )
+            </th>
         </tr>
     </table>
 
-    <br/>
+    <br />
 
     <table id="targetsList">
     </table>
 
-    <br/>
-    <br/>
+    <br />
+    <br />
 
     <!-- CDP commands -->
     <table border="1">
         <tr>
             <th>CDP Commands (
-            <a href="javascript:void(0);" onclick="jsui.collapseTable('commandsList');">Collapse</a> |                
-            <a href="javascript:void(0);" onclick="jsui.expandTable('commandsList');">Expand</a> |
-            <a href="javascript:void(0);" onclick="jsui.clearTable('commandsList');">Clear</a> |
-            <a href="javascript:void(0);" onclick="resetTable('commandsList');">Refresh</a> |
-            <a href="javascript:void(0);" onclick="execBuiltInCmd('GetClientCommands');">Retrieve</a> )
-        </th>
+                <a href="javascript:void(0);" onclick="jsui.collapseTable('commandsList');">Collapse</a> |
+                <a href="javascript:void(0);" onclick="jsui.expandTable('commandsList');">Expand</a> |
+                <a href="javascript:void(0);" onclick="jsui.clearTable('commandsList');">Clear</a> |
+                <a href="javascript:void(0);" onclick="resetTable('commandsList');">Reset</a> |
+                <a href="javascript:void(0);" onclick="execBuiltInCmd('GetClientCommands');">Retrieve</a> )
+            </th>
         </tr>
     </table>
 
     <table id="commandsList" border="1">
     </table>
 
-    <br/>
-    <br/>
+    <br />
+    <br />
 
     <!-- results -->
     <table border="1">
         <tr>
             <th>CDP Results (
-            <a href="javascript:void(0);" onclick="jsui.collapseTable('resultsList');">Collapse</a> |                
-            <a href="javascript:void(0);" onclick="expandTable('resultsList');">Expand</a> |
-            <a href="javascript:void(0);" onclick="clearTable('resultsList');">Clear</a> )</th>
+                <a href="javascript:void(0);" onclick="jsui.collapseTable('resultsList');">Collapse</a> |
+                <a href="javascript:void(0);" onclick="expandTable('resultsList');">Expand</a> |
+                <a href="javascript:void(0);" onclick="clearTable('resultsList');">Clear</a> )
+            </th>
         </tr>
     </table>
 
     <table id="resultsList">
     </table>
 
-    <br/>
-    <br/>
+    <br />
+    <br />
 
     <!-- errors -->
     <table border="1">
         <tr>
             <th>CDP Errors (
-                <a href="javascript:void(0);" onclick="jsui.collapseTable('errorsList');">Collapse</a> |                
+                <a href="javascript:void(0);" onclick="jsui.collapseTable('errorsList');">Collapse</a> |
                 <a href="javascript:void(0);" onclick="expandTable('errorsList');">Expand</a> |
                 <a href="javascript:void(0);" onclick="clearTable('errorsList');">Clear</a> |
-                <a href="javascript:void(0);" onclick="resetTable('errorsList');">Reset</a>  |
+                <a href="javascript:void(0);" onclick="resetTable('errorsList');">Reset</a> |
                 <a href="javascript:void(0);" onclick="execBuiltInCmd('GetCDPErrors');">Retrieve</a> )
             </th>
         </tr>
@@ -364,19 +416,19 @@
     <table id="errorsList">
     </table>
 
-    <br/>
-    <br/>
+    <br />
+    <br />
 
     <!-- console logs -->
     <table border="1">
         <tr>
             <th style="text-align: left;">
-                Console Logs ( 
-                    <a href="javascript:void(0);" onclick="jsui.expandTable('consolelogsTable');">Expand</a> |
-                    <a href="javascript:void(0);" onclick="jsui.collapseTable('consolelogsTable');">Collapse</a> |
-                    <a href="javascript:void(0);" onclick="jsui.clearTable('consolelogsTable');">Clear</a> |
-                    <a href="javascript:void(0);" onclick="resetTable('consolelogsTable');">Reset</a>  |
-                    <a href="javascript:void(0);" onclick="execBuiltInCmd('GetConsoleLogs');">Retrieve</a> )
+                Console Logs (
+                <a href="javascript:void(0);" onclick="jsui.expandTable('consolelogsTable');">Expand</a> |
+                <a href="javascript:void(0);" onclick="jsui.collapseTable('consolelogsTable');">Collapse</a> |
+                <a href="javascript:void(0);" onclick="jsui.clearTable('consolelogsTable');">Clear</a> |
+                <a href="javascript:void(0);" onclick="resetTable('consolelogsTable');">Reset</a> |
+                <a href="javascript:void(0);" onclick="execBuiltInCmd('GetConsoleLogs');">Retrieve</a> )
             </th>
         </tr>
     </table>
@@ -385,30 +437,32 @@
         </tr>
     </table>
 
-    <br/>
-    <br/>
+    <br />
+    <br />
 
     <!-- pb messages -->
     <table border="1">
         <tr>
             <th style="text-align: left;">
-                Messages ( 
-                    <a href="javascript:void(0);" onclick="jsui.expandTable('messagesTable');">Expand</a> | 
-                    <a href="javascript:void(0);" onclick="jsui.collapseTable('messagesTable');">Collapse</a> | 
-                    <a href="javascript:void(0);" onclick="jsui.clearTable('messagesTable');">Clear</a> |
-                    <a href="javascript:void(0);" onclick="toggleMessages();">Refresh</a> )
+                Messages (
+                <a href="javascript:void(0);" onclick="jsui.expandTable('messagesTable');">Expand</a> |
+                <a href="javascript:void(0);" onclick="jsui.collapseTable('messagesTable');">Collapse</a> |
+                <a href="javascript:void(0);" onclick="jsui.clearTable('messagesTable');">Clear</a> |
+                <a href="javascript:void(0);" onclick="toggleMessages();">Refresh</a> )
             </th>
         </tr>
         <tr>
             <td>
                 <label for="messagesInbound">Inbound Non-Broadcast Messages:</label>
-                <input type="checkbox" id="messagesInbound" name="messagesInbound" value="messagesInbound" onchange="toggleMessages();">
+                <input type="checkbox" id="messagesInbound" name="messagesInbound" value="messagesInbound"
+                    onchange="toggleMessages();">
             </td>
         </tr>
         <tr>
             <td>
                 <label for="messagesOutbound">Outbound Non-Broadcast Messages:</label>
-                <input type="checkbox" id="messagesOutbound" name="messagesOutbound" value="messagesOutbound" onchange="toggleMessages();">
+                <input type="checkbox" id="messagesOutbound" name="messagesOutbound" value="messagesOutbound"
+                    onchange="toggleMessages();">
             </td>
         </tr>
         <tr>
@@ -425,8 +479,9 @@
         </tr>
         <tr>
             <td>
-                <label for="messagesCDPRelay">CDP Relay Messages:</label>
-                <input type="checkbox" id="messagesCDPRelay" name="messagesCDPRelay" value="messagesCDPRelay" onchange="toggleMessages();">
+                <label for="messagesCDPRelay">CDP Bridge Messages:</label>
+                <input type="checkbox" id="messagesCDPRelay" name="messagesCDPRelay" value="messagesCDPRelay"
+                    onchange="toggleMessages();">
             </td>
         </tr>
         <tr>
@@ -441,7 +496,7 @@
                 <input type="text" id="messagesDestination" onchange="toggleMessages();">
             </td>
         </tr>
-        
+
     </table>
 
     <table id="messagesTable" border="1">
@@ -451,19 +506,19 @@
 
     <!-- globals init -->
     <script type="module">
-        const helper = await import('./client_pubnub.helper.js?salt='+Date.now());
+        const helper = await import('./client_pubnub.helper.js?salt=' + Date.now());
         window.helper = helper;
 
-        const jsui = await import('./client_pubnub.ui.js?salt='+Date.now());
+        const jsui = await import('./client_pubnub.ui.js?salt=' + Date.now());
         window.jsui = jsui;
 
-        const jscdppb = await import('./client_pubnub.js?salt='+Date.now());
+        const jscdppb = await import('./client_pubnub.js?salt=' + Date.now());
         window.jscdppb = jscdppb;
 
         helper.LogMsg('--- client_pubnub.html ---');
 
         let jscodelist = {
-            "GetBoundingRect":`(() => {
+            "GetBoundingRect": `(() => {
 
                 let coords = elem.getBoundingClientRect()
                 let x_pos = (coords.left + coords.right) / 2;
@@ -504,7 +559,7 @@
         setInterval(() => {
             let opts = jsui.getOpts();
 
-            if ( ! opts['sendPBBroadcast'] ) {
+            if (!opts['sendPBBroadcast']) {
                 return;
             }
 
@@ -516,7 +571,7 @@
         setInterval(() => {
             let opts = jsui.getOpts();
 
-            if ( ! opts['logToConsole'] ) {
+            if (!opts['logToConsole']) {
                 return;
             }
 
@@ -530,18 +585,18 @@
         window.jspb = jspb;
         window.jscdp = jscdp;
 
-        jscdp.updatesHandler = function(updateEvent, data) {
-            if ( updateEvent == 'Targets' ) {
+        jscdp.updatesHandler = function (updateEvent, data) {
+            if (updateEvent == 'Targets') {
                 let targets = jscdp.getTargetsList();
                 jsui.refreshTargets(targets);
-            } else if ( updateEvent == 'Commands' ) {
+            } else if (updateEvent == 'Commands') {
                 let commands = jscdp.getCommands();
                 jsui.refreshTable('commandsList', commands);
-            } else if ( updateEvent == 'ConsoleLogs' ) {
+            } else if (updateEvent == 'ConsoleLogs') {
                 let logs = jscdp.getConsoleLogs();
 
                 jsui.refreshTable('consolelogsTable', logs);
-            } else if ( updateEvent == 'DOM' ) {
+            } else if (updateEvent == 'DOM') {
                 let targetId = data['targetId'];
 
                 let domobj = jscdp.getTargetDOM(targetId);
@@ -549,7 +604,7 @@
             }
         }
 
-        jspb.messageHandler = function(messageEvent) {
+        jspb.messageHandler = function (messageEvent) {
             jsui.addMessage(messageEvent);
 
             jscdp.processPBMessage(messageEvent);
@@ -559,15 +614,15 @@
             let iscmdresult = message.destination != 'BROADCAST';
             iscmdresult = iscmdresult && message.source != 'client_pubnub.html';
             iscmdresult = iscmdresult && message.destination == 'client_pubnub.html';
-            iscmdresult = iscmdresult && ( ! helper.isNullOrEmpty(message['builtincmd']) );
-            
+            iscmdresult = iscmdresult && (!helper.isNullOrEmpty(message['builtincmd']));
+
             // update result field of previously issued bultincmd
-            if ( iscmdresult ) {
-                let cmd = window.builtincmds.find( cmd => {
+            if (iscmdresult) {
+                let cmd = window.builtincmds.find(cmd => {
                     return cmd.cmdid == message['cmdid']
                 });
 
-                if ( cmd ) {
+                if (cmd) {
                     cmd['resultid'] = message.resultid;
                     cmd['ts'] = message.ts;
                 }
@@ -575,12 +630,14 @@
 
             let opts = jsui.getOpts();
 
-            if ( opts['logPBMessage'] ) {
+            if (opts['logPBMessage']) {
                 helper.logmsg('New PubNub Message: ', messageEvent);
             }
         };
 
         jspb.connect();
+
+        window.bridgeList = [];
 
         window.builtincmds = [];
 
@@ -590,7 +647,7 @@
 
         function execBuiltInCmd(cmdname) {
             let payload = helper.createBuiltInCmd(cmdname);
-            helper.logmsg('execBuiltInCmd: ',payload);
+            helper.logmsg('execBuiltInCmd: ', payload);
 
             window.builtincmds.push(payload);
             jspb.sendMessage(payload);
@@ -599,11 +656,11 @@
         function getDomTargetId() {
             let targetid = document.getElementById('domTargetId').value;
 
-            if ( helper.isNullOrEmpty(targetid) ) {
+            if (helper.isNullOrEmpty(targetid)) {
                 targetid = document.getElementById('domTargetIdList').value;
             }
 
-            if ( helper.isNullOrEmpty(targetid) ) {
+            if (helper.isNullOrEmpty(targetid)) {
                 targetid = document.getElementById('domTargetIdText').value;
             }
 
@@ -617,7 +674,7 @@
         function executeTargetCmd(cmdname) {
             let payload = helper.createBuiltInCmd(cmdname);
 
-            if ( cmdname == 'RefreshDOM' ) {
+            if (cmdname == 'RefreshDOM') {
                 let targetid = getDomTargetId();
 
                 payload['targetid'] = targetid
@@ -625,23 +682,27 @@
                 payload['targetid'] = document.getElementById('targetId').value;
             }
 
-            helper.logmsg('executeTargetCmd: ',payload);
+            helper.logmsg('executeTargetCmd: ', payload);
 
             window.builtincmds.push(payload);
             jspb.sendMessage(payload);
-        } window.executeTargetCmd  = executeTargetCmd;
+        } window.executeTargetCmd = executeTargetCmd;
 
         var tableMapper = {
-            "consolelogsTable": function() {
+            "consolelogsTable": function () {
                 return jscdp.getConsoleLogs()
             },
 
-            "commandsList": function() {
+            "commandsList": function () {
                 return jscdp.getCommands()
             },
 
-            "targetsList": function() {
+            "targetsList": function () {
                 return jscdp.getTargetsList()
+            },
+
+            "bridgeList": function () {
+                return window.bridgeList;
             }
         };
 
@@ -664,7 +725,7 @@
             telem.value = val;
 
             let domobj = jscdp.getTargetDOM(val);
-            
+
             domobj = domobj || [];
 
             jsui.refreshTable('domList', domobj);
@@ -687,7 +748,7 @@
         function insertContainerRowObj(row, key, value, isArray) {
 
             const toggleBtn = document.createElement('a');
-            toggleBtn.textContent = '[-] ' + (isArray ? 'index: ' : '' ) + '['+key+']';
+            toggleBtn.textContent = '[-] ' + (isArray ? 'index: ' : '') + '[' + key + ']';
             toggleBtn.style.cursor = 'pointer';
             toggleBtn.style.fontWeight = 'bold';
 
@@ -711,7 +772,7 @@
         }
 
         function createJSONTree(data) {
-            if ( isPrimitive(data) ) { //(typeof data !== 'object' || data === null) {
+            if (isPrimitive(data)) { //(typeof data !== 'object' || data === null) {
                 return document.createTextNode(String(data));
             }
 
@@ -724,11 +785,11 @@
                 const row = document.createElement('div');
                 row.style.margin = '2px 0';
 
-                if ( isPrimitive(value) ) {
+                if (isPrimitive(value)) {
                     row.classList.add("terminal");
 
                     const textNode = document.createTextNode(
-                        (isArray ? 'index: ' : '' ) + '[' + key + ']: ' + String(value)
+                        (isArray ? 'index: ' : '') + '[' + key + ']: ' + String(value)
                     );
 
                     row.appendChild(textNode);

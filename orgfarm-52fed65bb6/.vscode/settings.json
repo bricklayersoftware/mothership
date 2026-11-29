@@ -7,13 +7,27 @@
   },
   "xml.preferences.showSchemaDocumentationType": "none",
   "editor.rulers": [
-    { "column": 80, "color": "#ff0000" },
-    { "column": 4, "color": "#ff0000" } ,
-    { "column": 8, "color": "#ff0000" } 
-],
-"workbench.colorCustomizations": {
+    {
+      "column": 80,
+      "color": "#ff0000"
+    },
+    {
+      "column": 4,
+      "color": "#ff0000"
+    },
+    {
+      "column": 8,
+      "color": "#ff0000"
+    }
+  ],
+  "workbench.colorCustomizations": {
     "editor.lineHighlightBorder": "#002fff"
-}
-
-
+  },
+  "[html]": {
+    "editor.formatOnSave": true
+  },
+  "[json]": {
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "vscode.json-language-features"
+  }
 }

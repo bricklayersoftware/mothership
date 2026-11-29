@@ -90,7 +90,7 @@ export function showMessage(msg, opts) {
     } else if (opts.outbound && msg.message.source == scriptfname) {
         addmsg = true;
     }
-    else if (opts.cdprelay && msg.message.builtincmd == 'ProcessCDP') {
+    else if (opts.cdprelay && msg.message.builtincmd == 'ProcessCDPBridge') {
         addmsg = true;
     }
 
