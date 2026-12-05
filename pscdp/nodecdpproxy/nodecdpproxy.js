@@ -232,7 +232,7 @@ function processIncommingMsg(messageEvent) {
 const wss = new WebSocket.Server({ port: 8123 });
 logmsg('Local WebSocket proxy listening on ws://localhost:8123');
 
-const targetId = '507252333DA6FD861019D5C716D36961';
+const targetId = '891D866BE37212DBC0DB136F9DF5D5EB';
 
 wss.on('connection', (ws) => {
     logmsg('Local client connected');
